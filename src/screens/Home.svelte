@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isNew } from "../lib/news";
   import { tick } from "svelte";
   import Art from "../components/Art.svelte";
   import Card from "../components/Card.svelte";
@@ -22,6 +23,8 @@
   const favs = $derived(app.favouriteItems());
   const newFilms = $derived(app.recentlyAdded(app.shownFilms));
   const newSeries = $derived(app.recentlyAdded(app.shownSeries));
+  // NEW on titles added since Recently added on Films or Series was last looked at. Showing Home doesn't count as looking.
+  const isNewSince = (kind: "films" | "series", added: number | undefined) => { const r = app.seen[kind]?.recent ?? 0; return r > 0 && isNew(added, r); };
   // Nothing to pick up yet: the billboard features the newest film, as on the Fire TV app.
   const featured = $derived(newFilms[0]);
 
@@ -156,12 +159,12 @@
   {/if}
   {#if newFilms.length}
     <Row title="Recently added films" onSeeAll={() => app.go({ name: "films" })}>
-      {#each newFilms as f (f.id)}<Card title={f.name} image={f.logo} fav={{ kind: "film", id: f.id }} onclick={() => openFilm(f)} />{/each}
+      {#each newFilms as f (f.id)}<Card title={f.name} image={f.logo} fav={{ kind: "film", id: f.id }} badge={isNewSince("films", f.added) ? "NEW" : undefined} onclick={() => openFilm(f)} />{/each}
     </Row>
   {/if}
   {#if newSeries.length}
     <Row title="Recently updated series" onSeeAll={() => app.go({ name: "series" })}>
-      {#each newSeries as s (s.id)}<Card title={s.name} image={s.cover} fav={{ kind: "series", id: s.id }} onclick={() => openSeries(s)} />{/each}
+      {#each newSeries as s (s.id)}<Card title={s.name} image={s.cover} fav={{ kind: "series", id: s.id }} badge={isNewSince("series", s.added) ? "NEW" : undefined} onclick={() => openSeries(s)} />{/each}
     </Row>
   {/if}
   {#if !app.live && app.refreshing}

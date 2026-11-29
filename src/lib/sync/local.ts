@@ -3,7 +3,8 @@
  * back is turned into playable history using this device's own lists and login.
  */
 import * as P from "../playback";
-import { isSyncableId, isSyncableKey, keptAfterClear, slotOf, trim, type HistoryEntry, type Parcel, type Watched } from "./parcel";
+import type { Arrangement } from "../categories";
+import { isSyncableId, isSyncableKey, keptAfterClear, slotOf, trim, type HistoryEntry, type Parcel, type SyncArrangement, type Watched } from "./parcel";
 
 /**
  * What sync remembers beside the app's own records: when My List changed, removals, and the record
@@ -26,6 +27,8 @@ export interface Local {
   history: P.LastWatched[];
   favourites: string[];
   ledger: Ledger;
+  /** How categories are arranged, by kind; only kinds arranged here. */
+  categories?: Arrangement;
 }
 
 /**
@@ -87,7 +90,10 @@ export function toParcel(local: Local, now: number): Parcel {
 
   const watched = Object.fromEntries(Object.entries(local.ledger.watched).filter(([k]) => isSyncableKey(k)));
 
-  return trim({ v: 1, at: now, progress, history: [...history.values()], list, cleared: local.ledger.cleared, watched }, now);
+  const categories: Record<string, SyncArrangement> = {};
+  for (const [kind, p] of Object.entries(local.categories ?? {})) if (p) categories[kind] = { pinned: p.pinned, hidden: p.hidden, at: p.at ?? 0 };
+
+  return trim({ v: 1, at: now, progress, history: [...history.values()], list, cleared: local.ledger.cleared, watched, categories }, now);
 }
 
 /** Turns a shared history entry into a playable one here; null if this device can't (yet). */
@@ -134,5 +140,13 @@ export async function apply(local: Local, merged: Parcel, resolve: Resolver, max
   }
   const history = [...bySlot.values()].sort((a, b) => b.at - a.at).slice(0, maxHistory);
 
-  return { progress, history, favourites, ledger };
+  // An arrangement from before sync carried one has time 0, so it never replaces one made here.
+  const categories: Arrangement = { ...local.categories };
+  for (const [kind, a] of Object.entries(merged.categories ?? {})) {
+    const mine = categories[kind as keyof Arrangement];
+    if (mine && a.at <= (mine.at ?? 0)) continue;
+    categories[kind as keyof Arrangement] = { pinned: a.pinned, hidden: a.hidden.filter((n) => !a.pinned.includes(n)), at: a.at };
+  }
+
+  return { progress, history, favourites, ledger, categories };
 }

@@ -27,9 +27,21 @@ export interface Parcel {
   cleared: number;
   /** `film:<id>` or `series:<id>` → [changed at, watched, episode watched up to ("" for a film)] (PLAYBACK.md, Watched titles). */
   watched: Record<string, Watched>;
+  /** `live`, `films` or `series` → how its categories are arranged (PROTOCOL.md, `categories`); only when there is one. */
+  categories?: Record<string, SyncArrangement>;
 }
 
 export type Watched = [number, boolean, string];
+
+/** How one kind's categories are arranged (pinned first, in order; hidden left out), changed at [at]. */
+export interface SyncArrangement {
+  pinned: string[];
+  hidden: string[];
+  at: number;
+}
+export const CATEGORY_KINDS = ["live", "films", "series"] as const;
+export const MAX_CATEGORY_NAMES = 200;
+export const MAX_CATEGORY_NAME = 200;
 
 export const MAX_PROGRESS = 2000;
 export const MAX_HISTORY = 40;
@@ -87,8 +99,24 @@ export function parseSection(raw: any, at: number): Parcel {
     if (isSyncableKey(k) && Array.isArray(v) && v.length === 3 && isTime(v[0]) && typeof v[1] === "boolean" && typeof v[2] === "string"
       && (v[2] === "" || isSyncableId(v[2]))) watched[k] = [v[0], v[1], v[2]];
   }
-  return { v: 1, at, progress, history, list, cleared: isTime(raw?.cleared) ? raw.cleared : 0, watched };
+  const categories: Record<string, SyncArrangement> = {};
+  for (const [kind, v] of Object.entries(raw?.categories ?? {})) {
+    const a = v as any;
+    if (!(CATEGORY_KINDS as readonly string[]).includes(kind) || !a || typeof a !== "object" || !isTime(a.at)) continue;
+    categories[kind] = { pinned: names(a.pinned), hidden: names(a.hidden), at: a.at };
+  }
+  return { v: 1, at, progress, history, list, cleared: isTime(raw?.cleared) ? raw.cleared : 0, watched, ...withCategories(categories) };
 }
+
+/** Category names as shared: non-empty strings of at most 200 characters, each once, at most 200. */
+function names(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const ok = list.filter((n): n is string => typeof n === "string" && n.length > 0 && n.length <= MAX_CATEGORY_NAME);
+  return [...new Set(ok)].slice(0, MAX_CATEGORY_NAMES);
+}
+
+/** Only a section with an arrangement carries `categories`, so one without reads as it always has. */
+const withCategories = (c: Record<string, SyncArrangement> | undefined) => (c && Object.keys(c).length ? { categories: c } : {});
 
 const newestFirst = <T>(entries: [string, T][], at: (t: T) => number, max: number) =>
   Object.fromEntries(entries.sort((a, b) => at(b[1]) - at(a[1])).slice(0, max));
@@ -111,6 +139,9 @@ export function trim(p: Parcel, now: number): Parcel {
     list: newestFirst(Object.entries(p.list).filter(([, v]) => fresh(v[0], !v[1])), (v) => v[0], MAX_LIST),
     cleared: p.cleared,
     watched: newestFirst(Object.entries(p.watched).filter(([, v]) => fresh(v[0], !v[1]) && keptAfterClear(v[0], p.cleared)), (v) => v[0], MAX_WATCHED),
+    ...withCategories(Object.fromEntries(Object.entries(p.categories ?? {})
+      .filter(([k]) => (CATEGORY_KINDS as readonly string[]).includes(k))
+      .map(([k, a]) => [k, { pinned: names(a.pinned), hidden: names(a.hidden), at: a.at }]))),
   };
 }
 
@@ -123,6 +154,8 @@ export function merge(own: Parcel, others: Parcel[], now: number): Parcel {
   const list = { ...own.list };
   const watched = { ...own.watched };
   const history = new Map(own.history.map((h) => [slotOf(h), h]));
+  // Each kind's arrangement travels whole: the newest wins, as one entry.
+  const categories = { ...own.categories };
   let cleared = own.cleared;
   for (const p of others) {
     cleared = Math.max(cleared, p.cleared);
@@ -133,11 +166,12 @@ export function merge(own: Parcel, others: Parcel[], now: number): Parcel {
       const mine = history.get(slotOf(h));
       if (!mine || h.at > mine.at) history.set(slotOf(h), h);
     }
+    for (const [k, v] of Object.entries(p.categories ?? {})) if (!categories[k] || v.at > categories[k].at) categories[k] = v;
   }
-  return trim({ v: 1, at: now, progress, history: [...history.values()], list, cleared, watched }, now);
+  return trim({ v: 1, at: now, progress, history: [...history.values()], list, cleared, watched, ...withCategories(categories) }, now);
 }
 
 /** A section as it's written inside a version 2 parcel: without `v` and `at`. */
 export function sectionObject(p: Parcel) {
-  return { progress: p.progress, history: p.history, list: p.list, watched: p.watched, cleared: p.cleared };
+  return { progress: p.progress, history: p.history, list: p.list, watched: p.watched, cleared: p.cleared, ...withCategories(p.categories) };
 }

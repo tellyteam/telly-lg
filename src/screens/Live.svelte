@@ -1,5 +1,7 @@
 <script lang="ts">
   import Icon from "../components/Icon.svelte";
+  import CategoryRow from "../components/CategoryRow.svelte";
+  import { arrange } from "../lib/categories";
   import { onDestroy, tick } from "svelte";
   import Art from "../components/Art.svelte";
   import { isTV } from "../lib/backend";
@@ -12,6 +14,23 @@
 
   const FAVOURITES = "★ Favourites";
   const ALL = "All channels";
+
+  // The list keeps the order it opened with: pinning moves a category next time, not under the remote.
+  const openedPinned = [...(app.categories.live?.pinned ?? [])];
+  const groups = $derived(app.live ? arrange(app.live, { pinned: openedPinned, hidden: app.categories.live?.hidden ?? [] }) : []);
+  const sections = $derived([
+    { heading: "Pinned", list: groups.filter((g) => openedPinned.includes(g.name)) },
+    { heading: "All categories", list: groups.filter((g) => !openedPinned.includes(g.name)) },
+  ]);
+  let notice = $state<string | null>(null);
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  function togglePin(name: string) {
+    const was = !!app.categories.live?.pinned.includes(name);
+    app.togglePinned("live", name);
+    notice = was ? `${name} unpinned` : `${name} pinned. It moves to the top next time you open Live TV.`;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (notice = null), 3000);
+  }
 
   // Start on the last channel watched. Favourites opens first when there are some (PLAYBACK.md,
   // Live TV's Favourites); otherwise the last channel's group, or the first category.
@@ -35,7 +54,7 @@
   const channels = $derived.by(() => {
     const base = category === FAVOURITES ? favourites
       : category === ALL ? (app.shownLive ?? []).flatMap((g) => g.items)
-      : app.shownLive?.find((g) => g.name === category)?.items ?? [];
+      : groups.find((g) => g.name === category)?.items ?? [];
     const q = filter.trim().toLowerCase();
     return q ? base.filter((c) => c.name.toLowerCase().includes(q)) : base;
   });
@@ -168,12 +187,19 @@
 <svelte:window {onkeydown} bind:innerWidth={width} />
 
 <div class="live">
-  <div class="col cats" data-focus-column>
+  {#if notice}<div class="notice live-notice" role="status">{notice}</div>{/if}
+  <!-- The same category rows as Films and Series: on a TV the channels follow focus, and ◀ from them returns to the category shown. -->
+  <div class="col cats" data-focus-column data-categories data-focus-enter=".cat[aria-current]; .cat">
     <h2>Live TV</h2>
-    <button class="cat" class:sel={category === FAVOURITES} onclick={() => pick(FAVOURITES)}><span>{FAVOURITES}</span><span>{favourites.length}</span></button>
-    <button class="cat" class:sel={category === ALL} onclick={() => pick(ALL)}><span>{ALL}</span><span>{total.toLocaleString()}</span></button>
-    {#each app.shownLive ?? [] as g (g.name)}
-      <button class="cat" class:sel={category === g.name} onclick={() => pick(g.name)} title={g.name}><span>{g.name}</span><span>{g.items.length}</span></button>
+    <CategoryRow name={FAVOURITES} badge={{ count: favourites.length }} selected={category === FAVOURITES}
+      onclick={() => pick(FAVOURITES)} onfocus={() => isTV && pick(FAVOURITES)} />
+    <CategoryRow name={ALL} badge={{ count: total }} selected={category === ALL} onclick={() => pick(ALL)} onfocus={() => isTV && pick(ALL)} />
+    {#each sections as { heading, list } (heading)}
+      {#if list.length}<div class="cats-heading">{heading}</div>{/if}
+      {#each list as g (g.name)}
+        <CategoryRow name={g.name} badge={{ count: g.items.length }} pinned={!!app.categories.live?.pinned.includes(g.name)} selected={category === g.name}
+          onclick={() => pick(g.name)} onfocus={() => isTV && pick(g.name)} onpin={() => togglePin(g.name)} />
+      {/each}
     {/each}
   </div>
 

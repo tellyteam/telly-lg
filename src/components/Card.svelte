@@ -43,7 +43,7 @@
       {#if !image || broken}<div class="shade"></div><div class="ttl">{title}</div>{/if}
     {/if}
   </div>
-  {#if badge}<div class="badge">{badge}</div>{:else if watched}<div class="badge">✓ Watched</div>{/if}
+  {#if badge}<div class="badge" class:new={badge === "NEW"}>{badge}</div>{:else if watched}<div class="badge">✓ Watched</div>{/if}
   {#if progress !== undefined && !watched}<div class="bar"><div class="progress"><i style:width="{Math.round(progress * 100)}%"></i></div></div>{/if}
   {#if playable}<div class="play"><b>▶</b></div>{/if}
   {#if fav}

@@ -5,6 +5,7 @@ import * as repo from "./repo";
 import { mayHavePlus, offersPlus, plusReminderDue } from "./plus";
 import { reminderDue } from "./account";
 import { arrange, noPrefs, toggleHidden, togglePinned, type Arrangement, type CategoryKind, type CategoryPrefs } from "./categories";
+import { baselined, noSeen, type CategorySeen, type Seen, type SeenKind } from "./news";
 import type { Account } from "./xtream";
 import { markFocus, restoreFocus, type FocusMark } from "./tv";
 import { syncOnce, leave as leaveRelay, checkout as relayCheckout, onSale as relayOnSale, plus as relayPlus, PlusNeededError, SyncError, type PlusStatus } from "./sync/client";
@@ -106,6 +107,8 @@ class App {
   account = $state<{ details?: Account; error?: string } | null>(null);
   /** How this provider's categories are arranged: some pinned to the top, some hidden. */
   categories = $state<Arrangement>({});
+  /** What the user last looked at on Films and Series, for "new since you looked" (news.ts). This TV only. */
+  seen = $state<Seen>({});
   /** A short message over whatever is showing, such as the subscription ending soon. */
   notice = $state<string | null>(null);
   private noticeTimer?: ReturnType<typeof setTimeout>;
@@ -240,6 +243,7 @@ class App {
     this.history = r.history;
     this.ledger = r.ledger;
     this.categories = (await backend.storeRead<Arrangement>(`categories-${saved.id}`)) ?? {};
+    this.seen = (await backend.storeRead<Seen>(`seen-${saved.id}`)) ?? {};
     this.activeId = saved.id;
     this.seedWatched();
     this.meta.activeProvider = saved.id;
@@ -341,6 +345,11 @@ class App {
       this.seriesById = byId(series);
     }
     this.searchIndex = undefined;
+    // Day one marks every category seen as it stands, so counts start from the next refresh.
+    for (const kind of ["films", "series"] as const) {
+      const groups = kind === "films" ? this.films : this.series;
+      if (groups?.length) this.updateSeen(kind, (s) => baselined(s, groups));
+    }
   }
 
   async refresh() {
@@ -432,6 +441,7 @@ class App {
     // Its history holds stream URLs, which carry the login.
     for (const name of RECORDS) await backend.storeDelete(recordName(name, id));
     await backend.storeDelete(`categories-${id}`);
+    await backend.storeDelete(`seen-${id}`);
     void repo.clearSavedCataloguesFor(gone.provider);
     if (id !== this.activeId) return;
     this.back = [];
@@ -446,6 +456,7 @@ class App {
     this.history = [];
     this.ledger = emptyLedger();
     this.categories = {};
+    this.seen = {};
     this.activeId = null;
     this.meta.activeProvider = undefined;
     backend.storeWrite("meta", this.meta, 0);
@@ -517,9 +528,20 @@ class App {
   toggleHidden(kind: CategoryKind, name: string) { this.arrangeCategories(kind, toggleHidden(this.categories[kind] ?? noPrefs(), name)); }
   resetCategories(kind: CategoryKind) { this.arrangeCategories(kind, noPrefs()); }
 
+  /** Changes what's remembered as looked at for films or series. */
+  updateSeen(kind: SeenKind, change: (s: CategorySeen) => CategorySeen) {
+    if (!this.activeId) return;
+    const before = this.seen[kind] ?? noSeen();
+    const after = change(before);
+    if (after === before || JSON.stringify(after) === JSON.stringify(before)) return;
+    this.seen = { ...this.seen, [kind]: after };
+    backend.storeWrite(`seen-${this.activeId}`, $state.snapshot(this.seen), 500);
+  }
+
+  /** A change made here, stamped now for sync's newest-wins. */
   private arrangeCategories(kind: CategoryKind, prefs: CategoryPrefs) {
     if (!this.activeId) return;
-    this.categories = { ...this.categories, [kind]: prefs };
+    this.categories = { ...this.categories, [kind]: { ...prefs, at: Date.now() } };
     this.searchIndex = undefined;
     backend.storeWrite(`categories-${this.activeId}`, this.categories, 0);
   }
@@ -991,8 +1013,8 @@ class App {
       const locals = new Map<string, { id: string; local: Local }>();
       for (const saved of this.providers) {
         const local: Local = saved.id === active
-          ? ($state.snapshot({ progress: this.progress, history: this.history, favourites: this.favourites, ledger: this.ledger }) as Local)
-          : await this.readRecords(saved.id);
+          ? ($state.snapshot({ progress: this.progress, history: this.history, favourites: this.favourites, ledger: this.ledger, categories: this.categories }) as Local)
+          : { ...(await this.readRecords(saved.id)), categories: (await backend.storeRead<Arrangement>(`categories-${saved.id}`)) ?? {} };
         locals.set(providerTag(keys, syncIdentity(saved.provider)), { id: saved.id, local });
       }
       // A version 1 parcel doesn't say whose it is, so it's read as this TV's provider only when
@@ -1011,10 +1033,19 @@ class App {
         const isActive = id === this.activeId;
         const next = await applySync(local, section, (e) => (isActive ? this.resolve(e) : Promise.resolve(null)));
         if (!this.providers.some((p) => p.id === id)) continue;
+        const categoriesChanged = JSON.stringify(next.categories ?? {}) !== JSON.stringify(local.categories ?? {});
         if (!isActive) {
           // Not in use (or no longer: a switch meanwhile loads its records afresh).
-          if (id !== active) this.writeRecords(id, next);
+          if (id !== active) {
+            this.writeRecords(id, next);
+            if (categoriesChanged) backend.storeWrite(`categories-${id}`, next.categories ?? {}, 0);
+          }
           continue;
+        }
+        if (categoriesChanged) {
+          this.categories = next.categories ?? {};
+          this.searchIndex = undefined;
+          backend.storeWrite(`categories-${id}`, this.categories, 0);
         }
         // Playback may have started meanwhile; its own saves win.
         if (this.player) continue;

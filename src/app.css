@@ -397,6 +397,25 @@ html.tv .cats h2 { font-size: 26px; margin: 0 0 12px 10px; }
 html.tv .cat { font-size: 14px; padding: 8px 10px; border-radius: 8px; }
 html.tv .cat span:last-child { font-size: 12px; }
 html.tv .cat:focus { outline: none; background: var(--accent-soft); color: #fff; }
+
+/* Categories beside the posters (Films, Series) and Live TV's: the same rows, pin marks and counts. */
+.browse, html.tv .browse { grid-template-columns: 236px 1fr; }
+.narrow .browse { grid-template-columns: 200px 1fr; }
+.cats .filter { margin: 0 0 10px; }
+.cats .filter .search-box { width: 100%; margin: 0; }
+.cats-heading { margin: 12px 10px 4px; font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); }
+.cat .pin { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--muted); box-shadow: 0 4px 0 -2px var(--muted); vertical-align: 2px; }
+.cat b.new { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.cat b.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); align-self: center; flex: none; }
+html.tv .cat { border: 2px solid transparent; }
+html.tv .cat:focus { border-color: var(--accent); }
+.pane .page-head { align-items: center; }
+.pane-chips { margin-left: auto; display: flex; gap: 6px; }
+.grid-heading { grid-column: 1 / -1; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--faint); margin-bottom: -20px; }
+.grid-heading.accent { color: var(--accent); }
+.card .badge.new { background: var(--accent); color: var(--accent-ink); font-weight: 800; letter-spacing: .6px; }
+.browse .notice, .live-notice { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); background: rgba(10,13,18,.94); border: 1px solid var(--line);
+  padding: 10px 18px; border-radius: 12px; font-size: 13px; white-space: nowrap; z-index: 5; }
 html.tv .chlist { padding: 22px 14px 20px; }
 html.tv .ch { height: 46px; grid-template-columns: 30px 58px 1fr auto; font-size: 15px; }
 html.tv .ch .num { font-size: 13px; }

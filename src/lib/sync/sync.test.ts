@@ -144,6 +144,26 @@ describe("parcels", () => {
     expect(merge(own, [parseSection({}, 50)], 100).watched).toEqual(own.watched);
     expect(Object.keys(merge(own, [parcel({ cleared: 7 })], 100).watched)).toEqual(["series:88"]);
   });
+
+  it("carry category arrangements whole per kind: newest wins, a tie keeps its own, an older app removes nothing", () => {
+    const own = parcel({ categories: { films: { pinned: ["Cinema"], hidden: ["Karaoke"], at: 10 }, live: { pinned: ["News"], hidden: [], at: 0 } } });
+    expect(parse(JSON.stringify({ v: 1, at: 1, ...sectionObject(own) }))!.categories).toEqual(own.categories);
+    const m = merge(own, [parcel({ categories: {
+      films: { pinned: ["Action", "Cinema"], hidden: [], at: 20 },
+      live: { pinned: ["Sport"], hidden: [], at: 0 },
+      series: { pinned: ["Crime"], hidden: [], at: 0 },
+    } })], 100).categories!;
+    expect(m.films.pinned).toEqual(["Action", "Cinema"]);
+    expect(m.live.pinned).toEqual(["News"]);
+    expect(m.series.pinned).toEqual(["Crime"]);
+    expect(merge(own, [parseSection({}, 50)], 100).categories).toEqual(own.categories);
+  });
+
+  it("drop unknown kinds and odd category names, and write nothing without an arrangement", () => {
+    const p = parseSection({ categories: { films: { pinned: ["Cinema", 3, "", "Cinema"], hidden: ["x".repeat(201)], at: 5 }, radio: { pinned: ["A"], at: 1 }, series: { pinned: ["B"] } } }, 0);
+    expect(p.categories).toEqual({ films: { pinned: ["Cinema"], hidden: [], at: 5 } });
+    expect("categories" in sectionObject(parcel({}))).toBe(false);
+  });
 });
 
 describe("relay round trip", () => {

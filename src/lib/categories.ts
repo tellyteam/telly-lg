@@ -14,6 +14,8 @@ export const CATEGORY_KINDS: { kind: CategoryKind; label: string }[] = [
 export interface CategoryPrefs {
   pinned: string[];
   hidden: string[];
+  /** When this kind's arrangement last changed (0 or missing: before sync carried it), for newest-wins. */
+  at?: number;
 }
 
 export type Arrangement = Partial<Record<CategoryKind, CategoryPrefs>>;

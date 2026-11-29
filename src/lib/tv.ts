@@ -227,10 +227,10 @@ export function startTv(suspendedBase: () => boolean) {
       candidates = candidates.filter((el) => !ownColumn.contains(el) || level(el));
     }
     // Left and Right stay in a row: past its end they stop, rather than land in another row.
-    // Left from its first card still goes to the side menu.
+    // Left from its first card still goes to the side menu, or to the page's categories (Films, Series).
     const track = active?.closest(".track");
     if (track && (dir === "ArrowLeft" || dir === "ArrowRight")) {
-      candidates = candidates.filter((el) => track.contains(el) || (dir === "ArrowLeft" && !!el.closest(".rail")));
+      candidates = candidates.filter((el) => track.contains(el) || (dir === "ArrowLeft" && !!el.closest(".rail, [data-categories]")));
     }
     let next = nearest(from, dir, candidates);
     // Into the side menu: always its current page's item, not whichever is level with the card.
