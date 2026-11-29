@@ -354,7 +354,7 @@
   .big { font-size: 46px; padding: 0; }
   .lead { margin: 0; color: var(--muted); }
   .hint { margin: 0; }
-  .step { margin: 0; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .step { margin: 0; color: var(--muted); font-size: 13px; }
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .pair { display: flex; gap: 20px; align-items: flex-start; }
   .phone { flex: none; width: 150px; display: flex; flex-direction: column; gap: 8px; }

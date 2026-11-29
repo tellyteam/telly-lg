@@ -1,7 +1,7 @@
 /* telly's design tokens: blue-slate, lightly rounded, a soft blue glow. Shared with the TV app. */
 :root {
   --bg: #151a22; --bg-high: #1f2838; --bg-low: #12161d; --surface: #1e2531; --surface2: #273041; --line: #2f3a4c;
-  --text: #e9edf2; --muted: #98a4b4; --faint: #808c9e;
+  --text: #e9edf2; --muted: #98a4b4; --faint: #8a96a8;
   --accent: #4fc3f7; --accent-ink: #062330; --accent-soft: rgba(79, 195, 247, .16); --glow: rgba(79, 195, 247, .4);
   --logo-tile: #eef2f6;
   --r-card: 10px; --r-pill: 12px; --rail: 208px; --pad: 40px;
@@ -66,7 +66,7 @@ kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; background: rgba(255,
 .art .fade { width: 100%; height: 100%; -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent); mask-image: linear-gradient(180deg, #000 40%, transparent); }
 .art .fade img, .art .fade .fallback { width: 100%; height: 100%; object-fit: cover; }
 .hero .copy { position: relative; padding: 90px var(--pad) 30px; width: min(560px, 64%); }
-.eyebrow { color: var(--accent); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+.eyebrow { color: var(--accent); font-size: 14px; font-weight: 600; }
 .title-xl { font-size: clamp(28px, 3.6vw, 44px); font-weight: 700; letter-spacing: -.5px; margin: 6px 0; line-height: 1.05; }
 .meta { color: var(--muted); font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .meta .pill { border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; font-size: 11px; }
@@ -98,9 +98,10 @@ kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; background: rgba(255,
 .row:hover .arrow { opacity: .9; }
 
 /* Cards */
-.card { flex: none; border-radius: var(--r-card); position: relative; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease;
+.card { flex: none; border-radius: var(--r-card); position: relative; cursor: pointer; transition: box-shadow .18s ease;
   border: 0; padding: 0; background: none; text-align: left; }
-.card:hover, .card:focus-visible { transform: translateY(-3px) scale(1.04); box-shadow: 0 0 0 2px var(--accent), 0 12px 30px rgba(0,0,0,.5), 0 0 26px var(--glow); z-index: 2; outline: none; }
+/* Cards never change size, as on Fire TV: a growing card made rows swell and settle on every move. */
+.card:hover, .card:focus-visible { box-shadow: 0 0 0 2px var(--accent), 0 12px 30px rgba(0,0,0,.5), 0 0 26px var(--glow); z-index: 2; outline: none; }
 .card .art { width: 100%; height: 100%; border-radius: var(--r-card); overflow: hidden; position: relative; }
 .card .art img { width: 100%; height: 100%; object-fit: cover; }
 .card .cap { position: absolute; left: 0; right: 0; top: calc(100% + 6px); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
@@ -216,7 +217,7 @@ kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; background: rgba(255,
 /* Forms (setup and settings) */
 .settings { padding: 0 var(--pad) 40px; max-width: 800px; display: flex; flex-direction: column; gap: 14px; }
 .panel { background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.05); border-radius: 14px; padding: 16px 18px; }
-.panel h4 { margin: 0 0 10px; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.panel h4 { margin: 0 0 10px; font-size: 14px; color: var(--muted); font-weight: 600; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; }
 .line + .line { border-top: 1px solid rgba(255,255,255,.05); }
 .line small { display: block; color: var(--faint); font-size: 12px; }
@@ -315,7 +316,7 @@ html.tv .hero .copy, html.tv .detail-hero .copy { padding: 40px 0 0 var(--pad); 
 html.tv .detail-hero { min-height: 0; margin-top: 0; padding-bottom: 6px; }
 html.tv .detail-hero .art { width: 68%; height: 420px; }
 html.tv .detail-hero .copy { padding-top: 30px; width: 500px; }
-html.tv .eyebrow { font-size: 12px; letter-spacing: 1px; }
+html.tv .eyebrow { font-size: 15px; }
 html.tv .title-xl { font-size: 34px; line-height: 38px; margin: 6px 0 0; letter-spacing: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 html.tv .meta { font-size: 13px; margin-top: 6px; gap: 10px; }
 html.tv .hero .meta { font-size: 14px; }
@@ -439,7 +440,7 @@ html.tv .mini .expand { display: none; }
 
 /* Settings and forms */
 html.tv .settings { padding: 22px var(--pad) 40px; }
-html.tv .panel h4 { font-size: 12px; }
+html.tv .panel h4 { font-size: 15px; }
 html.tv .line small, html.tv .field label { font-size: 12px; }
 html.tv .field input { height: 40px; font-size: 15px; }
 html.tv .ctrls .ic:focus, html.tv .back:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }

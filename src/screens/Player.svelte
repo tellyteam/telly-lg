@@ -623,7 +623,7 @@
   .vol { width: 90px; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--v), rgba(255,255,255,.2) var(--v)); cursor: pointer; }
   .vol::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
   .menu { position: absolute; right: 34px; bottom: 100px; width: 270px; max-height: calc(100% - 200px); overflow-y: auto; border-radius: 14px; padding: 12px; background: rgba(20,26,36,.96); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 2px; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
-  .menu h4 { margin: 4px 8px 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .menu h4 { margin: 4px 8px 6px; font-size: 13px; color: var(--muted); }
   .opt { min-height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; color: #d3dae3; cursor: pointer; border: 0; background: none; text-align: left; }
   .opt:hover { background: rgba(255,255,255,.08); }
   .opt.sel::after { content: "✓"; color: var(--accent); font-weight: 900; }
