@@ -37,7 +37,7 @@ Developer Mode.
    ares-setup-device --add tv --info "{'host':'TV_IP_ADDRESS','port':'9922','username':'prisoner'}"
    ares-novacom --device tv --getkey       # asks for the passphrase the TV shows
    ```
-3. Download the latest `.ipk` from [Releases](https://github.com/tellyteam/telly-lg/releases/latest) and install it:
+3. Download the latest `.ipk` from [Releases](https://github.com/tellyteam/telly-lg-releases/releases/latest) and install it:
    ```bash
    ares-install --device tv io.github.tellyteam.telly_*.ipk
    ```

@@ -1,7 +1,12 @@
 name: Release
 
-# Push a version tag (e.g. v1.0.1) to build the LG TV package (.ipk). It goes to a draft release:
-# write the notes by hand, then publish.
+# Push a version tag (e.g. v1.0.1) to build the LG TV package (.ipk). It goes to a draft release in
+# the public tellyteam/telly-lg-releases repo (so this repo can be private): write the notes there by
+# hand, then publish.
+#
+# Publishing to the releases repo uses the "telly releases" GitHub App, so releases there are
+# credited to the app rather than to a person: the TELLY_RELEASE_CLIENT_ID variable and the
+# TELLY_RELEASE_APP_KEY secret.
 on:
   push:
     tags: ["v*"]
@@ -23,7 +28,17 @@ jobs:
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
       - run: npm test
       - run: npm run build
+      - name: Token for the public releases repo
+        id: releases-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.TELLY_RELEASE_CLIENT_ID }}
+          private-key: ${{ secrets.TELLY_RELEASE_APP_KEY }}
+          repositories: telly-lg-releases
+          permission-contents: write
       - name: Draft release with the package
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build-webos/*.ipk --draft --title "telly for LG ${GITHUB_REF_NAME#v}" --notes ""
+          GH_TOKEN: ${{ steps.releases-token.outputs.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build-webos/*.ipk --repo tellyteam/telly-lg-releases --target main \
+            --draft --title "telly for LG ${GITHUB_REF_NAME#v}" --notes ""
