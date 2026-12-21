@@ -6,7 +6,7 @@ import { mayHavePlus, offersPlus, plusReminderDue } from "./plus";
 import { reminderDue } from "./account";
 import { arrange, noPrefs, toggleHidden, togglePinned, type Arrangement, type CategoryKind, type CategoryPrefs } from "./categories";
 import { baselined, noSeen, type CategorySeen, type Seen, type SeenKind } from "./news";
-import type { Account } from "./xtream";
+import { rebaseStreamUrl, serverUrl, type Account } from "./xtream";
 import { markFocus, restoreFocus, type FocusMark } from "./tv";
 import { syncOnce, leave as leaveRelay, checkout as relayCheckout, onSale as relayOnSale, plus as relayPlus, PlusNeededError, SyncError, type PlusStatus } from "./sync/client";
 import { deriveKeys, hex, newCode, newDeviceId, normaliseCode, providerTag, randomBytes } from "./sync/crypto";
@@ -268,6 +268,8 @@ class App {
    */
   private async useProvider(given: Provider) {
     this.provider = given;
+    // A saved provider here, or a new or changed one only once it has answered (saveProvider).
+    this.followProvider(given);
     // What's kept is a reactive copy of [given] (unless it was one already), and later checks of
     // "still this provider?" compare with what's kept.
     const p = this.provider;
@@ -275,6 +277,34 @@ class App {
     backend.setAllowCleartext(p.allowCleartext);
     // Other devices' changes before the lists' episode check, so episodes watched there count.
     void this.loadSaved(p).then(() => this.syncNow()).then(() => this.refresh()).then(() => this.remindIfExpiring(p));
+  }
+
+  /**
+   * Points Continue watching's saved stream addresses at [p]'s server and login. They keep the ones
+   * they were saved with, so after a change of server they'd fail to play. Saved addresses already
+   * broken that way are mended the next time the provider comes into use.
+   */
+  private followProvider(p: Provider) {
+    if (p.kind !== "xtream") return;
+    let server: URL;
+    try {
+      server = serverUrl(p.server);
+    } catch {
+      return;
+    }
+    let changed = false;
+    const moved = this.history.map((entry) => {
+      const items = entry.items.map((c) => {
+        const url = rebaseStreamUrl(c.url, server, p.username, p.password);
+        if (url === c.url) return c;
+        changed = true;
+        return { ...c, url };
+      });
+      return items.some((c, i) => c !== entry.items[i]) ? { ...entry, items } : entry;
+    });
+    if (!changed) return;
+    this.history = moved;
+    this.write("history", this.history, 0);
   }
 
   // ---- Subscription ----

@@ -8,6 +8,28 @@ import * as X from "./xtream";
 const server = X.serverUrl("https://tv.example:8080");
 
 describe("xtream", () => {
+  it("a saved stream address moves to the new server and login", () => {
+    const moved = X.serverUrl("http://new.example:2095");
+    expect(X.rebaseStreamUrl("https://tv.example:8080/series/me/secret/201.mkv", moved, "me2", "pass2")).toBe("http://new.example:2095/series/me2/pass2/201.mkv");
+    expect(X.rebaseStreamUrl("https://tv.example:8080/live/me/secret/101.m3u8", moved, "me", "secret")).toBe("http://new.example:2095/live/me/secret/101.m3u8");
+    // Moved from a server under a path, or onto one.
+    expect(X.rebaseStreamUrl("http://old.example/panel/movie/me/secret/55.mkv", X.serverUrl("https://new.example/iptv"), "me", "secret"))
+      .toBe("https://new.example/iptv/movie/me/secret/55.mkv");
+  });
+
+  it("a moved address is exactly what the lists give", () => {
+    const fresh = X.streamUrl(server, "series", "me", "p@ss/word", "201", "mkv");
+    const old = X.streamUrl(X.serverUrl("old.example"), "series", "me", "p@ss/word", "201", "mkv");
+    expect(X.rebaseStreamUrl(old, server, "me", "p@ss/word")).toBe(fresh);
+  });
+
+  it("addresses that aren't Xtream streams are left alone", () => {
+    const m3u = "http://cdn.example/hls/channel/index.m3u8";
+    expect(X.rebaseStreamUrl(m3u, server, "me", "secret")).toBe(m3u);
+    expect(X.rebaseStreamUrl("not a url", server, "me", "secret")).toBe("not a url");
+    expect(X.rebaseStreamUrl("http://old.example/a.ts", server, "me", "secret")).toBe("http://old.example/a.ts");
+  });
+
   it("server url defaults to https and tolerates a trailing slash", () => {
     expect(X.serverUrl("example.com:8080/").toString()).toBe("https://example.com:8080/");
     expect(X.serverUrl(" http://example.com ").toString()).toBe("http://example.com/");

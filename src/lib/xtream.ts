@@ -47,6 +47,37 @@ export function streamUrl(server: URL, kind: string, username: string, password:
 }
 
 /**
+ * A saved stream address moved to [server] and this login: `…/{kind}/{user}/{pass}/{file}` becomes
+ * what [streamUrl] gives now. Saved addresses keep whatever server and login they were made with,
+ * so after either changes they'd point at a server that's gone. Anything that isn't an Xtream
+ * stream address comes back unchanged. Mirrors telly-android's rebaseStreamUrl.
+ */
+export function rebaseStreamUrl(saved: string, server: URL, username: string, password: string): string {
+  let url: URL;
+  try {
+    url = new URL(saved);
+  } catch {
+    return saved;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return saved;
+  // The path as sent, so a "/" inside the login (%2F) doesn't split it.
+  const segments = url.pathname.split("/").slice(1);
+  if (segments.length < 4) return saved;
+  const kind = segments[segments.length - 4];
+  if (!STREAM_KINDS.has(kind)) return saved;
+  let file: string;
+  try {
+    file = decodeURIComponent(segments[segments.length - 1]);
+  } catch {
+    return saved;
+  }
+  if (!file) return saved;
+  return prefix(server, kind, username, password) + encodeURIComponent(file);
+}
+
+const STREAM_KINDS = new Set(["live", "movie", "series"]);
+
+/**
  * Everything before a stream's own id, worked out once per list rather than per stream: building
  * each of tens of thousands of addresses with new URL() took over a second on a TV. Relative paths
  * resolve against the server's address up to its last "/".
