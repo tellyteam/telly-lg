@@ -67,11 +67,11 @@
     joinMade = Date.now();
   }
 
-  /** Details from a phone: link with a code sent with them (where joining is offered), then fill in the summary. */
+  /** Details from a phone: link with a code sent with them (even while Sync is hidden), then fill in the summary. */
   async function receive(m: JoinMessage) {
     renewJoin();
     error = null;
-    if (m.code && app.syncShown && !app.sync) {
+    if (m.code && !app.sync) {
       linking = true;
       try {
         await app.startSync(m.code);
